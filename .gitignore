@@ -1,0 +1,31 @@
+# Build folders
+bin/
+obj/
+
+# Visual Studio cache
+.vs/
+
+# User-specific files
+*.user
+*.suo
+
+# Log files
+*.log
+
+# NuGet packages
+*.nupkg
+*.snupkg
+packages/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Node modules (if you use npm in wwwroot)
+node_modules/
+
+# Library folder (optional, if you want to redownload later)
+wwwroot/lib/
+
+# VS Code settings (optional)
+.vscode/

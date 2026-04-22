@@ -1,0 +1,908 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceMeetGemini - AI Meeting Minutes</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="~/css/meeting.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+    <nav class="navbar navbar-light bg-white border-bottom py-3">
+        <div class="container justify-content-center">
+            <span class="navbar-brand mb-0 h1">
+                🎙️ VoiceMeetGemini
+            </span>
+        </div>
+    </nav>
+
+    <div class="container main-container">
+        <div class="glass-card">
+            
+            <div class="card-header-custom">
+                <h3 id="mainTitle">Upload Audio / Video</h3>
+                <p class="text-muted" id="mainDescription">Upload your meeting recording to generate professional minutes instantly.</p>
+
+            </div>
+
+            <div class="card-body-custom">
+                
+                <!-- UPLOAD SECTION -->
+                <div id="uploadContainer">
+                  <div class="file-upload-wrapper mb-3" id="dropZone">
+                      <div id="uploadIcon">📁</div>
+                      <div id="uploadText" class="fw-medium">Click or Drag file to upload</div>
+                      <div id="uploadStatus" class="status-text mt-2">No file chosen</div>
+                      <input type="file" id="fileInput" accept="audio/*,video/*" />
+                  </div>
+
+                  <div id="spinner" class="text-center my-4" style="display:none;">
+                      <div class="spinner-border" role="status"></div>
+                      <p class="mt-2 fw-medium">Processing audio with AI...</p>
+                  </div>
+
+                  <div class="text-center mb-3">
+                      <button onclick="transcribe()" id="uploadBtn" class="btn btn-success px-5" disabled>
+                        ✨ Generate Transcript
+                      </button>
+                      <p id="processStatus" class="status-text mt-2"></p>
+                  </div>
+                </div> 
+
+                <!-- TRANSCRIPT SECTION -->
+                <div id="transcriptSection" style="display:none;" class="mt-4">
+                    <div class="section-divider"></div>
+                    <h5><span class="me-2">📝</span> Transcript</h5>
+                    <pre id="result" class="result-box mb-4"></pre>
+
+                    <!-- LANGUAGE & FORMAT CONTROLS -->
+                    <div id="controlsSection">
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <h5><span class="me-2">🌐</span> Language</h5>
+                                <div class="d-flex gap-2">
+                                    <button id="langEN" class="btn btn-outline-info flex-fill">English</button>
+                                    <button id="langMY" class="btn btn-outline-info flex-fill">Malay</button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h5><span class="me-2">🎨</span> Format</h5>
+                                <button onclick="showFormatChoices()" id="formatToggle" class="btn btn-outline-secondary w-100" disabled>
+                                    Select Layout Style
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- GENERATE FINAL -->
+                        <div id="generateButtonDiv" style="display:none;" class="text-center mt-5">
+                            <button onclick="generateMinutes()" id="minutesBtn" class="btn btn-primary btn-lg px-5 shadow" disabled>
+                                🚀 Generate Meeting Minutes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RESULTS -->
+                <div id="minutesContainer" style="display:none;" class="mt-4">
+                    <div class="section-divider"></div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0"><span class="me-2">📑</span> Meeting Minutes</h5>
+                        <span class="badge bg-light text-dark border">Editable</span>
+                    </div>
+                    <div id="minutesResult" class="result-box mb-4 bg-white shadow-sm border-primary" style="border-left-width: 5px; outline: none;" contenteditable="true"></div>
+                    
+                    <div class="text-center mb-3">
+                        <button onclick="useAnotherFormat()" id="anotherFormatBtn" class="btn btn-outline-secondary mb-3" style="display:none;">
+                            🔄 Change Format
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BOTTOM ACTIONS -->
+                <div id="bottomButtons" style="display:none;" class="mt-4">
+                    <div class="d-flex gap-3 justify-content-center flex-wrap">
+                        <button onclick="download()" id="downloadBtn" class="btn btn-light " disabled>
+                            📥 Download as Word
+                        </button>
+                        <button onclick="resetPage()" class="btn btn-light text-danger">
+                            🆕 Generate new session
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <footer class="text-center">
+            © 2026 - VoiceMeetGemini. Powering collaboration with AI.
+        </footer>
+    </div>
+
+    <!-- Format Modal -->
+    <div id="modalBackdrop" class="modal-backdrop"></div>
+    <div id="formatModal" class="format-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 id="modalTitle">Select Format</h5>
+                <button class="modal-close-btn" onclick="closeFormatModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- Format Choices -->
+                <div id="formatChoicesContent" style="display:none;">
+                    <div class="template-grid-modal">
+                        <div onclick="selectTemplate()" class="template-card-modal" role="button" title="Browse pre-defined templates">
+                            <div class="template-card-modal-icon">📋</div>
+                            <div class="template-card-modal-text">Template</div>
+                        </div>
+                        <div onclick="selectCustomize()" class="template-card-modal" role="button" title="Define your own format">
+                            <div class="template-card-modal-icon">✏️</div>
+                            <div class="template-card-modal-text">Customize</div>
+                        </div>
+                        <div onclick="selectUpload()" class="template-card-modal" role="button" title="Use an image or PDF as reference">
+                            <div class="template-card-modal-icon">📎</div>
+                            <div class="template-card-modal-text">Upload</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template Preview -->
+                <div id="templatePreviewContent2" style="display:none;">
+                    <div class="template-preview-modal" id="templatePreviewContent"></div>
+                    <div class="d-flex gap-2 mt-3">
+                        <button onclick="returnToFormatChoices()" class="btn btn-outline-secondary">Back</button>
+                        <button onclick="confirmTemplate()" class="btn btn-success ms-auto">Use This Template</button>
+                    </div>
+                </div>
+
+                <!-- Custom Format -->
+                <div id="customFormatContent" style="display:none;">
+                    <p class="text-muted small mb-3" id="customInstruction"></p>
+                    <textarea id="customFormatInput" class="form-control mb-3" rows="4" style="border-radius: 12px; padding: 12px; border: 1px solid #e5e7eb;" placeholder="e.g. Include: Attendees, Key Wins, Next Steps..."></textarea>
+                    <div class="d-flex gap-2 mt-3">
+                        <button onclick="returnToFormatChoices()" class="btn btn-outline-secondary">Back</button>
+                        <button onclick="confirmCustomFormat()" class="btn btn-success ms-auto">Confirm Custom Format</button>
+                    </div>
+                </div>
+
+                <!-- Upload Format -->
+                <div id="uploadFormatContent" style="display:none;">
+                    <p class="text-muted small mb-3">Upload an image or PDF to use as format reference.</p>
+                    <div class="mb-3 p-3 border border-dashed rounded" style="text-align:center; border-radius: 12px;">
+                        <input type="file" id="uploadFormatFileInput" accept="image/*,.pdf" style="display:none;" />
+                        <button onclick="document.getElementById('uploadFormatFileInput').click()" class="btn btn-outline-primary btn-sm" style="cursor:pointer;">
+                            📁 Choose File (Image or PDF)
+                        </button>
+                        <div id="uploadFormatFileName" class="text-muted small mt-2">No file chosen</div>
+                    </div>
+                    <div class="d-flex gap-2 mt-3">
+                        <button onclick="returnToFormatChoices()" class="btn btn-outline-secondary">Back</button>
+                        <button onclick="confirmUploadFormat()" class="btn btn-success ms-auto" id="confirmUploadBtn" disabled>Confirm Upload</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+
+    <script>
+
+        // ==============================
+        // GLOBAL STATE VARIABLES
+        // ==============================
+        let transcriptText = "";       // Stores transcription result
+        let minutesText = "";          // Stores generated meeting minutes
+        let formatChoice = "";         // Selected format type (template/custom/upload)
+        let customPrompt = "";         // Prompt sent to backend
+        let selectedLanguage = "";     // EN / MY
+        let selectedTemplate = "";     // Selected template key
+        let uploadedFormatFile = null; // Uploaded reference file
+
+
+        // ==============================
+        // TEMPLATE DEFINITIONS (STATIC CONFIG)
+        // ==============================
+        const templates = {
+
+          // --- STANDARD ENGLISH TEMPLATE ---
+          standard_en: {
+            name: "Template Format",
+            language: "EN",
+            preview: `[COMPANY NAME]
+[Company Details]
+
+-------------------------------------------------------------------------------------
+
+Title: [Meeting Title]
+Date: [Date]
+Time: [Time]
+Venue: [Location]
+
+--------------------------------------------------------------------------------------
+
+MEMBERS
+
+| No. | Name | Department |
+|-----|------|------------|
+| 1   |      |            |
+| 2   |      |            |
+
+MEETING DISCUSSIONS & ACTIONS
+
+| NO | ITEMS / ISSUES | ACTION / FOLLOW-UP | DECISION / STATUS | P.I.C |
+|----|----------------|--------------------|-------------------|-------|
+| 1  |                |                    |                   |       |
+| 2  |                |                    |                   |       |`,
+            previewImage: "/images/template-standard-en.png",
+            prompt: `Generate meeting minutes in ENGLISH ONLY. STRICTLY based on the provided Transcript only.
+Format the output as follows:
+
+1. COMPANY HEADER - COMPANY NAME always "ISUZU". text bold, red color, font size 24pt. Company Details always "ISUZU HICOM MALAYSIA SDN BHD".text bold, size 17pt Make it at center of the page. If not mentioned in transcript, still include these details as fixed header.
+2. TITLE, DATE, TIME, VENUE - Extract ONLY from transcript, use "Not mentioned" if missing. Make it at top of the minutes, below company header, and center aligned.
+   - title center without 'title :' head. title only. bold, 13pt.
+   - always mention Date, Time, Venue header. if after ':' is empty, write "Not mentioned"
+3. MEMBERS TABLE with columns: No. | Name | Department
+   - List ONLY attendees mentioned in transcript with their departments
+   - Do NOT invent names or departments
+4. MEETING DISCUSSIONS & ACTIONS TABLE with columns: NO | ITEMS / ISSUES | ACTION / FOLLOW-UP | DECISION / STATUS | P.I.C
+   - ITEMS/ISSUES: Extract discussion topics from transcript
+   - ACTION/FOLLOW-UP: List specific actions mentioned
+   - DECISION/STATUS: State decisions or status explicitly mentioned
+   - P.I.C (Person In Charge): Use ONLY names actually mentioned in transcript
+
+- has horizontal line below company header and between venue and members title. to separate between them
+
+OUTPUT AS HTML TABLES:
+- Use <table> tags with <thead> and <tbody>
+- Use proper <th> for headers and <td> for data
+- Make tables properly formatted and readable
+
+CRITICAL RULES:
+- Do NOT invent, assume, or fabricate any information
+- ONLY use information explicitly stated in the transcript
+- If a field is empty in transcript, leave it blank or use "Not mentioned"
+- Use ONLY actual names and departments mentioned
+- Do NOT create fictional attendees or action owners`
+          },
+
+          // --- DETAILED ENGLISH TEMPLATE ---
+          detailed_en: {
+            name: "Customize Format",
+            language: "EN",
+            preview: `DETAILED MEETING MINUTES
+
+Meeting Information
+• Date / Time / Location
+• Facilitator
+
+Attendees
+• Present
+• Absent
+
+Agenda & Discussion
+• Agenda topic
+• Key discussion points
+• Decision made
+
+Action Items
+• Task | Owner | Due Date | Priority`,
+            previewImage: "/images/template-detailed-en.svg",
+            prompt: `Generate DETAILED meeting minutes in ENGLISH ONLY based STRICTLY on the provided Transcript.
+1. Meeting Information (date, time, location, facilitator) - ONLY if stated in transcript
+2. Attendees (present, absent) - List ONLY people mentioned
+3. Agenda & Discussions - Include ONLY items and discussions from the transcript
+4. Key Decisions - Extract ONLY decisions that were explicitly made and stated
+5. Action Items - List ONLY actions with ACTUAL owner names from transcript (do not invent names)
+6. Next Meeting - Include ONLY if mentioned in the transcript
+
+CRITICAL: Do NOT fabricate names, dates, times, decisions, or actions. Use ONLY information explicitly stated in the transcript. If information is missing, indicate 'Not mentioned in transcript'.`
+          },
+
+          // --- STANDARD MALAY TEMPLATE ---
+          standard_my: {
+            name: "Format Template",
+            language: "MY",
+            preview: `[NAMA SYARIKAT]
+[Butiran Syarikat]
+
+-------------------------------------------------------------------------------------
+
+Tajuk: [Tajuk Mesyuarat]
+Tarikh: [Tarikh]
+Masa: [Masa]
+Tempat: [Lokasi]
+
+-------------------------------------------------------------------------------------
+
+AHLI
+
+| Bil. | Nama | Jabatan |
+|------|------|---------|
+| 1    |      |         |
+| 2    |      |         |
+
+PERBINCANGAN MESYUARAT & TINDAKAN
+
+| BIL | ITEM / ISU | TINDAKAN / SUSULAN | KEPUTUSAN / STATUS | P.I.C |
+|-----|------------|--------------------|--------------------|-------|
+| 1   |            |                    |                    |       |
+| 2   |            |                    |                    |       |`,
+            previewImage: "/images/template-standard-bm.png",
+            prompt: `Hasilkan minit mesyuarat dalam BAHASA MELAYU SAHAJA berdasarkan Transkrip sahaja. Formatkan output seperti berikut:
+
+1. TAJUK SYARIKAT - Nama syarikat sentiasa "ISUZU". Teks bold, warna merah, saiz fon 24pt. Butiran syarikat sentiasa "ISUZU HICOM MALAYSIA SDN BHD". Teks bold, saiz 17pt. 
+Letakkan di tengah halaman. Jika tidak disebut dalam transkrip, masih perlu masukkan butiran ini sebagai header tetap.
+2. TAJUK, TARIKH, MASA, TEMPAT - Ekstrak HANYA dari transkrip, gunakan "Tidak disebut" jika hilang atau tiada. Letakkan di bahagian atas minit, di bawah header syarikat, dan sejajarkan di tengah.
+   - Tajuk di tengah tanpa 'tajuk :'. Hanya tajuk yang disebut dalam transkrip. Bold, 13pt.
+   - Sentiasa nyatakan header Tarikh, Masa, Tempat. Jika selepas ':' kosong, tulis "Tidak disebut".
+3. JADUAL AHLI dengan lajur: Bil. | Nama | Jabatan
+   - Senarai HANYA peserta yang disebut dalam transkrip bersama jabatan mereka
+   - JANGAN cipta nama atau jabatan
+4. JADUAL PERBINCANGAN & TINDAKAN dengan lajur: BIL | ITEM / ISU | TINDAKAN / SUSULAN | KEPUTUSAN / STATUS | P.I.C
+   - ITEM/ISU: Ekstrak topik perbincangan dari transkrip
+   - TINDAKAN/SUSULAN: Senarai tindakan khusus yang disebut
+   - KEPUTUSAN/STATUS: Nyatakan keputusan atau status yang dinyatakan secara eksplisit
+   - P.I.C (Orang Bertanggungjawab): Gunakan HANYA nama yang benar-benar disebut dalam transkrip
+
+- Letakkan garisan mendatar di bawah header syarikat dan antara bahagian tempat (venue) dengan tajuk ahli mesyuarat untuk memisahkan bahagian
+
+OUTPUT SEBAGAI JADUAL HTML:
+- Gunakan tag <table> dengan <thead> dan <tbody>
+- Gunakan <th> untuk kepala dan <td> untuk data
+- Pastikan jadual diformat dengan baik, tersusun dan mudah dibaca
+
+PERATURAN KRITIKAL:
+- JANGAN cipta, andaikan, atau reka sebarang maklumat
+- GUNAKAN HANYA maklumat yang dinyatakan secara jelas dalam transkrip
+- Jika sesuatu medan kosong dalam transkrip, biarkan kosong atau gunakan "Tidak disebut"
+- Gunakan HANYA nama dan jabatan sebenar yang disebut
+- JANGAN cipta peserta atau pemilik tindakan rekaan`
+          },
+
+          // --- DETAILED MALAY TEMPLATE ---
+          detailed_my: {
+            name: "Format Terperinci",
+            language: "MY",
+            preview: `MINIT MESYUARAT TERPERINCI
+
+Maklumat Mesyuarat
+• Tarikh / Masa / Lokasi
+• Fasilitator
+
+Peserta
+• Hadir
+• Tidak hadir
+
+Agenda & Perbincangan
+• Item agenda
+• Perbincangan utama
+• Keputusan
+
+Item Tindakan
+• Tugas | Pemilik | Tarikh Tamat | Keutamaan`,
+            previewImage: "/images/template-detailed-my.svg",
+            prompt: `Hasilkan minit mesyuarat TERPERINCI dalam BAHASA MELAYU SAHAJA berdasarkan Transkrip sahaja dengan bahagian-bahagian berikut:
+1. Maklumat Mesyuarat (tarikh, masa, lokasi, fasilitator) - HANYA jika dinyatakan dalam transkrip
+2. Peserta (hadir, tidak hadir) - Senarai HANYA orang yang disebut
+3. Agenda & Perbincangan - Sertakan HANYA item dan perbincangan dari transkrip
+4. Keputusan Utama - Ekstrak HANYA keputusan yang benar-benar dibuat dan dinyatakan
+5. Item Tindakan - Senarai HANYA tindakan dengan nama pemilik sebenar (jangan cipta nama)
+6. Mesyuarat Seterusnya - Sertakan HANYA jika disebut dalam transkrip
+
+PENTING: JANGAN fahami, cipta, atau andaikan maklumat. Gunakan HANYA informasi yang dinyatakan dalam transkrip. Jika maklumat hilang, nyatakan 'Tidak disebut dalam transkrip'.`
+          }
+
+        };
+
+
+        // ==============================
+        // FILE INPUT HANDLING
+        // ==============================
+        // ===== EVENT LISTENERS =====
+
+        document.getElementById("fileInput").addEventListener("change",function(){
+          const file=this.files[0];
+          if(file){
+            // Enable upload button when file selected
+            document.getElementById("uploadBtn").disabled=false;
+            document.getElementById("uploadStatus").innerText="Selected : "+file.name;
+            document.getElementById("uploadStatus").classList.add("text-primary");
+            document.getElementById("uploadText").innerText="File Ready!";
+          }else{
+            // Reset UI if no file
+            document.getElementById("uploadBtn").disabled=true;
+            document.getElementById("uploadStatus").innerText="No file chosen";
+            document.getElementById("uploadStatus").classList.remove("text-primary");
+            document.getElementById("uploadText").innerText="Click or Drag file to upload";
+          }
+        });
+
+        // ==============================
+        // LANGUAGE SELECTION
+        // ==============================
+        document.getElementById("langEN").onclick=function(){
+          selectedLanguage="EN";
+          document.getElementById("langEN").classList.add("selected");
+          document.getElementById("langMY").classList.remove("selected");
+          hideFormatSections();
+          updateGenerateButtonState();
+        };
+
+        document.getElementById("langMY").onclick=function(){
+          selectedLanguage="MY";
+          document.getElementById("langMY").classList.add("selected");
+          document.getElementById("langEN").classList.remove("selected");
+          hideFormatSections();
+          updateGenerateButtonState();
+        };
+
+        // ==============================
+        // MODAL CONTROL (OPEN / CLOSE)
+        // ==============================
+
+        // Close modal when clicking outside
+        document.getElementById("modalBackdrop").addEventListener("click", function(e){
+          if(e.target === this){
+            closeFormatModal();
+          }
+        });
+
+        // ===== FORMAT FUNCTIONS =====
+
+        function openFormatModal(){
+          document.getElementById("modalBackdrop").classList.add("show");
+          document.getElementById("formatModal").classList.add("show");
+
+          // Default view
+          document.getElementById("formatChoicesContent").style.display = "block";
+          document.getElementById("templatePreviewContent2").style.display = "none";
+          document.getElementById("customFormatContent").style.display = "none";
+          document.getElementById("uploadFormatContent").style.display = "none";
+
+          document.getElementById("modalTitle").innerText = "Select Format";
+        }
+
+        function closeFormatModal(){
+          document.getElementById("modalBackdrop").classList.remove("show");
+          document.getElementById("formatModal").classList.remove("show");
+          hideFormatSections();
+        }
+
+        function returnToFormatChoices(){
+          hideFormatSections();
+          document.getElementById("formatChoicesContent").style.display = "block";
+          document.getElementById("modalTitle").innerText = "Select Format";
+        }
+
+        function showFormatChoices(){
+          if(!selectedLanguage){
+            alert("Please select a language first");
+            return;
+          }
+          openFormatModal();
+        }
+
+        // ==============================
+        // HIDE FORMAT SECTIONS
+        // ==============================
+        function hideFormatSections(){
+          document.getElementById("formatChoicesContent").style.display="none";
+          document.getElementById("templatePreviewContent2").style.display="none";
+          document.getElementById("customFormatContent").style.display="none";
+          document.getElementById("uploadFormatContent").style.display="none";
+        }
+
+        // ==============================
+        // TEMPLATE SELECTION FLOW
+        // ==============================
+        function selectTemplate(){
+          document.getElementById("formatChoicesContent").style.display = "none";
+          showTemplatePreview();
+        }
+
+        // ==============================
+        // CUSTOM FORMAT FLOW
+        // ==============================
+        function selectCustomize(){
+          hideFormatSections();
+          const instruction = selectedLanguage === "MY" 
+            ? "Terangkan format minit mesyuarat yang anda inginkan dalam Bahasa Melayu:"
+            : "Describe the meeting minutes format you want in English:";
+
+          document.getElementById("customInstruction").innerText = instruction;
+          document.getElementById("customFormatInput").value = "";
+
+          document.getElementById("customFormatContent").style.display="block";
+          document.getElementById("modalTitle").innerText = "Custom Format";
+        }
+
+        function selectUpload(){
+          hideFormatSections();
+          uploadedFormatFile = null;
+          document.getElementById("uploadFormatFileInput").value = "";
+          document.getElementById("uploadFormatFileName").innerText = "No file chosen";
+          document.getElementById("confirmUploadBtn").disabled = true;
+          document.getElementById("uploadFormatContent").style.display="block";
+          document.getElementById("modalTitle").innerText = "Upload Format Reference";
+        }
+
+        // ==============================
+        // UPLOAD FORMAT FLOW
+        // ==============================
+        document.getElementById("uploadFormatFileInput").addEventListener('change', function(){
+          const file = this.files[0];
+          if(file){
+            uploadedFormatFile = file;
+            document.getElementById("uploadFormatFileName").innerText = "Selected : " + file.name;
+            document.getElementById("confirmUploadBtn").disabled = false;
+          } else {
+            uploadedFormatFile = null;
+            document.getElementById("uploadFormatFileName").innerText = "No file chosen";
+            document.getElementById("confirmUploadBtn").disabled = true;
+          }
+        });
+
+
+        function showTemplatePreview(){
+          // Get templates for selected language
+          const langTemplates = Object.keys(templates).filter(key => templates[key].language === selectedLanguage);
+          
+          if(langTemplates.length === 0){
+            alert("No templates available for this language");
+            return;
+          }
+          
+          // Show first template by default
+          selectedTemplate = langTemplates[0];
+          const template = templates[selectedTemplate];
+          
+          document.getElementById("templatePreviewContent").innerHTML = getTemplatePreviewHtml(template);
+          document.getElementById("templatePreviewContent2").style.display="block";
+          document.getElementById("modalTitle").innerText = "Template Preview";
+        }
+
+        function getTemplatePreviewHtml(template) {
+          if(template.previewImage){
+            return `<img src="${template.previewImage}" alt="${template.name} preview" />`;
+          }
+          return formatPreview(template.preview);
+        }
+
+        function formatPreview(text) {
+          let html = text
+            .replace(/\[([^\]]+)\]/g, '<span class="placeholder">[$1]</span>')
+            .replace(/^-{5,}$/gm, '<hr>');
+
+        // Convert table rows into simple styled block
+        html = html.replace(/\|(.+)\|/g, function(match) {
+          return `<div style="font-family: monospace; background:#f3f4f6; padding:6px 8px; border-radius:6px; margin:2px 0;">${match}</div>`;
+        });
+
+        html = html.replace(/\n/g, '<br>');
+        return html;
+      }
+
+        function confirmTemplate(){
+          const template = templates[selectedTemplate];
+          formatChoice = selectedTemplate;
+          customPrompt = template.prompt;
+          closeFormatModal();
+          updateFormatButtonDisplay();
+          updateGenerateButtonState();
+        }
+
+        function confirmCustomFormat(){
+          const customInput = document.getElementById("customFormatInput").value.trim();
+          if(!customInput){
+            alert("Please enter your format requirements");
+            return;
+          }
+          formatChoice = "custom";
+          customPrompt = customInput;
+          closeFormatModal();
+          updateFormatButtonDisplay();
+          updateGenerateButtonState();
+        }
+
+        function confirmUploadFormat(){
+          if(!uploadedFormatFile){
+            alert("Please select a file");
+            return;
+          }
+          formatChoice = "upload";
+          customPrompt = "Use the uploaded file as a format reference to generate the meeting minutes.";
+          closeFormatModal();
+          updateFormatButtonDisplay();
+          updateGenerateButtonState();
+        }
+
+        function updateFormatButtonDisplay(){
+          const formatBtn = document.getElementById("formatToggle");
+
+          if(formatChoice === "custom"){
+            document.getElementById("formatToggle").innerText = "✏️ Custom Format";
+            formatBtn.classList.add("selected");
+
+          } else if(formatChoice === "upload"){
+            document.getElementById("formatToggle").innerText = "📎 Upload Format";
+            formatBtn.classList.add("selected");
+
+          } else if(formatChoice && templates[formatChoice]){
+            document.getElementById("formatToggle").innerText = "📋 " + templates[formatChoice].name;
+            formatBtn.classList.add("selected");
+
+          } else {
+            document.getElementById("formatToggle").innerText = "Select Layout Style";
+            formatBtn.classList.remove("selected");
+          }
+        }
+
+        function updateGenerateButtonState(){
+          const transcriptReady=transcriptText.length>0;
+          const formatReady=formatChoice.length>0;
+          const languageReady=selectedLanguage.length>0;
+          document.getElementById("minutesBtn").disabled=!(transcriptReady&&formatReady&&languageReady);
+        }
+
+
+        // go to meetingController.cs Transcribe function
+        function transcribe(){
+          const file=document.getElementById("fileInput").files[0];
+          if(!file){
+            alert("Please select file");
+            return;
+          }
+
+          document.getElementById("spinner").style.display="block";
+          document.getElementById("processStatus").innerText="Uploading & Processing...";
+          document.getElementById("result").innerText="";
+          document.getElementById("uploadBtn").disabled=true;
+
+          const formData=new FormData();
+          formData.append("file",file);
+
+          fetch('/Meeting/Transcribe',{method:'POST',body:formData})
+          .then(res=>res.json())
+          .then(data=>{
+            document.getElementById("spinner").style.display="none";
+
+            
+            if(data.success){
+              transcriptText=data.transcript;
+
+              // 1. Hide the upload container and the generate button
+              document.getElementById("uploadContainer").style.display = "none";
+              // 2. Update title and hide description
+              document.getElementById("mainTitle").innerText = "Transcription completed";
+              document.getElementById("mainDescription").style.display = "none";
+
+              //document.getElementById("processStatus").innerText="Transcription completed";
+
+              document.getElementById("result").innerText=transcriptText;
+              document.getElementById("transcriptSection").style.display="block";
+              document.getElementById("controlsSection").style.display="block";
+              document.getElementById("generateButtonDiv").style.display="block";
+              document.getElementById("formatToggle").disabled=false;
+              updateGenerateButtonState();
+            }else{
+              document.getElementById("processStatus").innerText="Error";
+              document.getElementById("uploadBtn").disabled=false;
+            }
+          })
+          .catch(()=>{
+            document.getElementById("spinner").style.display="none";  
+            document.getElementById("processStatus").innerText="Error";
+            document.getElementById("uploadBtn").disabled=false;
+          });
+        }
+
+
+        function detectFormatStyle(prompt){
+          const text = prompt.toLowerCase();
+
+          if(text.includes("table") || text.includes("jadual")){
+            return "table";
+          }
+          if(text.includes("box") || text.includes("kotak")){
+            return "box";
+          }
+
+          return "normal";
+        }
+
+
+        function generateMinutes(){
+          if(!transcriptText){alert("No transcript");return;}
+          if(!selectedLanguage){alert("Please select language");return;}
+          if(!formatChoice){alert("Please select format");return;}
+          // other way to write the above if statement : if(!transcriptText || !selectedLanguage || !formatChoice) return;
+
+          // Show progress indicator
+          document.getElementById("minutesContainer").style.display="block";
+          const minutesDiv=document.getElementById("minutesResult");
+          minutesDiv.textContent="";
+          minutesDiv.innerHTML='<div class="text-center"><div class="spinner-border text-primary" role="status" style="margin: 20px auto;"></div><p class="mt-3 fw-medium">🧠 Generating meeting minutes...</p><p class="text-muted small">Processing transcript and generating structured minutes...</p></div>';
+          
+          document.getElementById("minutesBtn").disabled=true;
+          document.getElementById("generateButtonDiv").style.display="none";
+
+          // Always use FormData for consistency
+          const formDataPayload = new FormData();
+          formDataPayload.append('transcript', transcriptText);
+          formDataPayload.append('formatChoice', formatChoice);
+          //formDataPayload.append('customPrompt', customPrompt);
+
+let finalPrompt = customPrompt;
+
+// Detect user intention
+const style = detectFormatStyle(customPrompt);
+
+if(style === "table"){
+  finalPrompt += `
+  
+FORMAT RULE:
+- Output MUST be in HTML table format.
+- Use <table>, <tr>, <th>, <td>
+- Make it clean and readable.
+- Do NOT output plain text.
+`;
+}
+
+if(style === "box"){
+  finalPrompt += `
+  
+FORMAT RULE:
+- Output MUST be in structured boxed sections using HTML.
+- Use <div> with borders, padding, and sections.
+- Each section should look like a card/box.
+- Do NOT output plain text.
+`;
+}
+
+// Append modified prompt
+formDataPayload.append('customPrompt', finalPrompt);
+
+          formDataPayload.append('language', selectedLanguage);
+          
+          // If upload format, append the file
+          if(formatChoice === "upload" && uploadedFormatFile){
+            formDataPayload.append('uploadedFile', uploadedFormatFile);
+          }
+
+          fetch('/Meeting/GenerateMinutes', {
+            method: 'POST',
+            body: formDataPayload
+          })
+          .then(res=>res.json())
+          .then(data=>{
+            if(data.success){
+              minutesText=data.minutes;
+              
+              // Check if content contains HTML tables or other HTML tags
+              if(data.minutes.includes('<table') || data.minutes.includes('<div') || data.minutes.includes('<h')) {
+                // Content is already HTML - render it directly
+                minutesDiv.innerHTML = data.minutes;
+              } else {
+                // Content is markdown - parse it
+                minutesDiv.innerHTML = marked.parse(minutesText);
+              }
+              
+              document.getElementById("downloadBtn").disabled=false;
+              document.getElementById("bottomButtons").style.display="block";
+              document.getElementById("anotherFormatBtn").style.display="block";
+              document.getElementById("controlsSection").style.display="none";
+              document.getElementById("transcriptSection").style.display="none";    // to hide transcript after generating minutes
+              minutesDiv.scrollIntoView({ behavior: 'smooth' });
+              download(); // Automatically trigger download after generation
+            }else{
+              minutesDiv.innerHTML='<div class="alert alert-danger" role="alert"><strong>Error:</strong> ' + (data.error || "Unknown error") + '</div>';
+              document.getElementById("minutesBtn").disabled=false;
+              document.getElementById("generateButtonDiv").style.display="block";
+            }
+          })
+          .catch((err)=>{
+            minutesDiv.innerHTML='<div class="alert alert-danger" role="alert"><strong>Error:</strong> ' + err + '</div>';
+            document.getElementById("minutesBtn").disabled=false;
+            document.getElementById("generateButtonDiv").style.display="block";
+          });
+        }
+
+
+        // ==============================
+        // DOWNLOAD WORD FILE
+        // ==============================
+        function download(){
+          if(!minutesText){
+            alert("No minutes to download");
+            return;
+          }
+
+          // Disable button and show downloading status
+          document.getElementById("downloadBtn").disabled = true;
+          document.getElementById("downloadBtn").innerHTML = "⏳ Downloading...";
+
+          //  Send Request to Backend
+          fetch('/Meeting/DownloadMinutes',{
+            method:'POST',      //Sends meeting minutes text as JSON
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({minutes:minutesText})
+          })
+
+          //  Check Response Status
+          .then(res=>{
+            if(!res.ok){
+              throw new Error('Download failed: ' + res.statusText);
+            }
+            return res.blob();      // If success → convert response into blob() = raw binary file (Word document)
+          })
+
+          // Convert Blob → Downloadable File  (Browser cannot directly download from fetch response)
+          .then(blob=>{
+            const link=document.createElement('a');
+            link.href=URL.createObjectURL(blob);      // Create a temporary URL from blob. Attach it to a fake <a> link
+            link.download='MeetingMinutes.docx';
+
+            // Trigger Auto Download
+            document.body.appendChild(link);        // Adds link to DOM (required for some browsers)
+            link.click();                           // Simulates user click → triggers download
+            document.body.removeChild(link);        // Removes it after → clean DOM
+
+            // Cleanup Memory
+            URL.revokeObjectURL(link.href);         // Frees memory used by blob URL. Without this → memory leak (especially for large files)
+            
+            // Reset Button UI
+            document.getElementById("downloadBtn").disabled = false;
+            document.getElementById("downloadBtn").innerHTML = "📥 Download as Word";
+          })
+
+          // Error Handling
+          .catch((err)=>{
+            console.error("Download error:", err);
+            alert("Error downloading file: " + err.message);
+
+            // Reset Button on Error
+            document.getElementById("downloadBtn").disabled = false;
+            document.getElementById("downloadBtn").innerHTML = "📥 Download as Word";
+          });
+        }
+
+        // ==============================
+        // RESET / REUSE FLOW
+        // ==============================
+        function useAnotherFormat(){
+          minutesText="";
+          formatChoice="";
+          customPrompt="";
+          uploadedFormatFile=null;
+
+          document.getElementById("transcriptSection").style.display="block";
+          document.getElementById("minutesContainer").style.display="none";
+          document.getElementById("anotherFormatBtn").style.display="none";
+          document.getElementById("downloadBtn").disabled=true;
+          document.getElementById("bottomButtons").style.display="none";
+          document.getElementById("controlsSection").style.display="block";
+          document.getElementById("generateButtonDiv").style.display="block";
+          document.getElementById("langEN").classList.remove("selected");
+          document.getElementById("langMY").classList.remove("selected");
+
+          selectedLanguage = "";
+          document.getElementById("formatToggle").classList.remove("selected");
+          document.getElementById("formatToggle").innerText = "Select Layout Style";
+
+          hideFormatSections();
+          updateGenerateButtonState();
+        }
+
+        function resetPage(){
+          location.reload();
+        }
+
+    </script>
+</body>
+</html>             
